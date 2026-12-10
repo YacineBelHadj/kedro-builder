@@ -6,7 +6,7 @@
 
 Kedro Builder lets data teams design Kedro pipelines without touching YAML or Python boilerplate. Build pipelines visually, configure nodes and datasets through guided forms, validate the graph, preview the generated project structure, and export a production-ready Kedro project in seconds.
 
-The drag-and-drop editor runs in the browser. This fork adds a **Templates** tab for inspecting registered project pipelines, changing run parameters, and submitting runs to a Prefect deployment. See the [VM setup guide](server/README.md).
+The drag-and-drop editor runs in the browser. This fork adds a **Templates** tab for inspecting registered project pipelines, adding or reconnecting existing functions, saving shared pipeline versions, and submitting runs to Prefect. See the [VM setup guide](server/README.md).
 
 ## Features
 

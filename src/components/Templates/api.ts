@@ -29,3 +29,13 @@ export async function templateApi<T>(path: string, init?: RequestInit): Promise<
   }
   return body as T;
 }
+
+export interface AddedNode { id: string; pipeline: string; node: string }
+export interface GraphEdits {
+  additions: AddedNode[];
+  connections: Record<string, Record<string, string>>;
+}
+export interface Variant {
+  id: string; task: string; stage: Stage; name: string; version: number;
+  edits: GraphEdits; graph: PipelineGraph;
+}

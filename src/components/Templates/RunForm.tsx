@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { templateApi } from './api';
 import type { Preset, Receipt, Stage } from './api';
 
-export function RunForm({ preset, stage }: {preset: Preset; stage: Stage}) {
+export function RunForm({ preset, stage, variantId }: {preset: Preset; stage: Stage; variantId?: string}) {
   const channel = preset.editable_target;
   const defaultTarget = channel ? preset.targets[channel] : '';
   const defaults = stage === 'inference' ? preset.predict_locations : preset.train_locations;
@@ -29,7 +29,7 @@ export function RunForm({ preset, stage }: {preset: Preset; stage: Stage}) {
       const result = await templateApi<Receipt>('runs', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          request_id: requestId.current, task: preset.task, stage,
+          request_id: requestId.current, task: preset.task, stage, variant_id: variantId,
           target: target === defaultTarget ? null : target.trim(),
           locations: locations === defaultLocations ? null : locations.trim() === 'all' ? 'all' : names,
           start_timestamp: start, end_timestamp: end,

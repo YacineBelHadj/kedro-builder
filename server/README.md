@@ -79,6 +79,29 @@ sudo nginx -t && sudo systemctl reload nginx
 
 From an authorized browser, open `/kedro-builder/api/templates` to verify that the proxy returns JSON. Open `/kedro-builder/#templates`, select a preset and stage, then select **Run in Prefect**. **Open flow run** takes you to the submitted run. A scheduled run waiting for execution is visible in Prefect.
 
-## Change a function
+## Edit a registered pipeline
 
-The project repository owns the Python functions. Add a function to the Kedro project, connect its node in the pipeline factory, deploy that revision to the Prefect runner and regenerate the template snapshot. The new node then appears in every preset that uses that factory. Changes to run settings in the browser apply to that run. The original drag-and-drop editor remains available through **Builder** for designing and exporting standalone projects.
+In **Templates**, choose a preset and stage, then open **Edit pipeline**. Name the derived pipeline. Under **Functions from**, choose a registered pipeline, select one of its function nodes, and click **Add function**. Each instance has its own output datasets. Use the input menus to choose the dataset each function receives, including the output of the added instance. **Save version** validates the connections, rejects cycles and shows the resulting graph. **Run in Prefect** submits the selected version. Reopen it with **Edit pipeline** to save another revision.
+
+The VM stores shared versions in SQLite at `~/.local/share/kedro-builder/variants.sqlite3` under the API service account. Set `BUILDER_VARIANTS_DB` to choose another writable persistent path. Keep this database when upgrading or backing up the VM. Colleagues can reload the page to see newly saved versions. Each submitted flow run carries its own copy of the saved wiring.
+
+Existing snapshots expose nodes from the model stages. Regenerating the snapshot with the new exporter also exposes nodes from other named pipelines in the project registry. To make a new Python callable available, register it in a Kedro node and refresh the snapshot.
+
+### Start the runner for edited versions
+
+On the machine that already runs the **private Kedro project**, obtain a checkout of this Builder fork. Use the project's Python environment and its usual Prefect, MLflow and data access settings. For a self-hosted Prefect server, set `PREFECT_API_URL` to its API address and configure any required credentials there.
+
+```bash
+export BUILDER_PROJECT_PATH=/absolute/path/to/your/private-kedro-project
+cd /absolute/path/to/kedro-builder/server
+"$BUILDER_PROJECT_PATH/.venv/bin/python" serve_graphs.py
+```
+
+This process registers and serves the Prefect deployment `run-builder-pipeline/run-builder-pipeline`. Keep it running alongside the deployment for original presets. The adapter loads the project's registered nodes and its `<project_package>.deployment.PrefectRunner`. It validates the saved graph against the runner checkout, binds the chosen datasets, and starts a Kedro session that sees the revised pipeline. The default configuration uses the `local` Kedro environment. Set `BUILDER_KEDRO_ENV` on the runner if the snapshot uses another environment. Dataset compatibility remains part of the function's contract, so connect an output with the data shape the next node expects.
+
+### Upgrade an existing installation
+
+1. Update the Builder fork on the VM and on the machine serving the private Kedro project with `git pull --ff-only origin main`.
+2. Build or copy the new `dist/` into the existing Nginx Builder directory as described above.
+3. Restart the Builder API. For systemd use `sudo systemctl restart kedro-builder-api`. For a foreground Uvicorn process press Ctrl+C in its terminal and rerun its original launch command in that shell.
+4. Start the graph runner on the private project machine with the commands above. Open the Templates page and refresh it.

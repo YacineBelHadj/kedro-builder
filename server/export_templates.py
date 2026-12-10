@@ -72,7 +72,10 @@ def export_project(root, env):
         })
     if not presets:
         raise ValueError("No registered model pipelines match the configured tasks.")
-    return {"version": 1, "env": env, "presets": presets}
+    stage_names = {graph["name"] for preset in presets for graph in preset["stages"].values()}
+    library = [describe_pipeline(name, pipelines[name]) for name in sorted(pipelines)
+               if name != "__default__" and name not in stage_names]
+    return {"version": 1, "env": env, "presets": presets, "library": library}
 
 
 if __name__ == "__main__":
