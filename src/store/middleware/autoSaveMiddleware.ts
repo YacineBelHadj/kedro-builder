@@ -34,6 +34,7 @@ const notifySaveError = (error: SaveError): void => {
 const SAVE_TRIGGER_ACTIONS = [
   // Project actions
   'project/createProject',
+  'project/openCanvas',
   'project/updateProject',
 
   // Node actions

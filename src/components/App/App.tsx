@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useAppSelector } from '../../store/hooks';
 import { selectTheme } from '../../features/theme/themeSelectors';
 import { TutorialModal } from '../Tutorial/TutorialModal';
@@ -10,7 +10,6 @@ import { CodeViewerModal } from '../CodeViewer';
 import { FeedbackButton } from '../Feedback';
 import { ErrorBoundary } from '../UI/ErrorBoundary';
 import { AppHeader } from './AppHeader';
-import { TemplateWorkspace } from '../Templates/TemplateWorkspace';
 import { AppLayout } from './AppLayout';
 import { useAppInitialization } from './hooks/useAppInitialization';
 import { useValidation } from './hooks/useValidation';
@@ -19,12 +18,6 @@ import { Toaster } from 'react-hot-toast';
 import './App.scss';
 
 function App() {
-  const [templatesOpen, setTemplatesOpen] = useState(window.location.hash === '#templates');
-  useEffect(() => {
-    const onHashChange = () => setTemplatesOpen(window.location.hash === '#templates');
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
   const theme = useAppSelector(selectTheme);
   const showWalkthrough = useAppSelector((state) => state.onboarding.showWalkthrough);
   const showProjectSetup = useAppSelector((state) => state.ui.showProjectSetup);
@@ -74,16 +67,6 @@ function App() {
   useEffect(() => {
     setGlobalEventProperties({ theme });
   }, [theme]);
-
-  if (templatesOpen) {
-    return (
-      <div className="kedro-builder" data-theme={theme}>
-        <ErrorBoundary componentName="Project Templates" showRetry>
-          <TemplateWorkspace />
-        </ErrorBoundary>
-      </div>
-    );
-  }
 
   return (
     <div className="kedro-builder" data-theme={theme}>

@@ -35,10 +35,11 @@ export const useAppInitialization = () => {
     }
 
     // Determine initial flow state
-    if (!tutorialCompleted) {
+    const openingProject = window.location.hash === '#open';
+    if (!openingProject && !tutorialCompleted) {
       // Show tutorial for first-time users
       dispatch(setShowTutorial(true));
-    } else if (!walkthroughCompleted) {
+    } else if (!openingProject && !walkthroughCompleted) {
       // Show walkthrough after tutorial
       dispatch(startWalkthrough());
     } else if (loadResult.data) {

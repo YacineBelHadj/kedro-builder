@@ -37,3 +37,4 @@ coverage/*
 server/*.local.json
 __pycache__/
 .venv/
+/private-imports/

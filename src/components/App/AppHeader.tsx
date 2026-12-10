@@ -3,6 +3,7 @@ import { useAppSelector, useAppDispatch } from '../../store/hooks';
 import { openProjectSetup } from '../../features/ui/uiSlice';
 import { openTutorial } from '../../features/onboarding/onboardingSlice';
 import { SettingsModal } from '../Settings';
+import { OpenProjectDialog } from '../OpenProject/OpenProjectDialog';
 import { Code, Download, Edit2, Settings } from 'lucide-react';
 
 interface AppHeaderProps {
@@ -66,6 +67,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ hasPipelineContent, onView
         </div>
 
         <div className="app__header-actions">
+          <OpenProjectDialog hasContent={hasPipelineContent} />
           <button className="app__header-button" onClick={handleOpenTutorial} title="Tutorial">
             Tutorial
           </button>

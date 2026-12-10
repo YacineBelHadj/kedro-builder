@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import { useAppSelector } from '../../store/hooks';
 import { Database } from 'lucide-react';
 import { DND_TYPES } from '../../constants';
 import './ComponentPalette.scss';
 
+type TabType = 'components' | 'templates';
+
 export const ComponentPalette = () => {
+  const [activeTab, setActiveTab] = useState<TabType>('components');
   const hasActiveProject = useAppSelector((state) => state.ui.hasActiveProject);
 
   // Disable dragging only if no project is created
@@ -31,13 +35,14 @@ export const ComponentPalette = () => {
     <div className="component-palette">
       <div className="component-palette__tabs">
         <button
-          className="component-palette__tab component-palette__tab--active"
+          className={`component-palette__tab ${activeTab === 'components' ? 'component-palette__tab--active' : ''}`}
+          onClick={() => setActiveTab('components')}
         >
           Components
         </button>
         <button
-          className="component-palette__tab"
-          onClick={() => { window.location.hash = "templates"; }}
+          className="component-palette__tab component-palette__tab--disabled"
+          disabled
         >
           Templates
         </button>
@@ -45,7 +50,7 @@ export const ComponentPalette = () => {
 
       <div className="component-palette__header">
         <p className="component-palette__subtitle">
-          Drag components below onto the canvas to build your pipeline.
+          {activeTab === 'components' ? 'Drag components below onto the canvas to build your pipeline.' : ''}
         </p>
       </div>
 

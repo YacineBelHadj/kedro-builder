@@ -15,6 +15,7 @@ interface AppLayoutProps {
 export const AppLayout: React.FC<AppLayoutProps> = ({ showExportWizard }) => {
   const showConfigPanel = useAppSelector((state) => state.ui.showConfigPanel);
 
+  const projectId = useAppSelector(state => state.project.current?.id);
   return (
     <main className="app__main">
       <aside className="app__sidebar">
@@ -22,7 +23,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ showExportWizard }) => {
       </aside>
       <div className="app__canvas">
         <ErrorBoundary componentName="Pipeline Canvas" showRetry>
-          <PipelineCanvas exportWizardOpen={showExportWizard} />
+          <PipelineCanvas key={projectId?.startsWith('import-') ? projectId : 'canvas'} exportWizardOpen={showExportWizard} />
         </ErrorBoundary>
       </div>
       {showConfigPanel && (

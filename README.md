@@ -6,7 +6,31 @@
 
 Kedro Builder lets data teams design Kedro pipelines without touching YAML or Python boilerplate. Build pipelines visually, configure nodes and datasets through guided forms, validate the graph, preview the generated project structure, and export a production-ready Kedro project in seconds.
 
-The drag-and-drop editor runs in the browser. This fork adds a **Templates** tab for inspecting registered project pipelines, adding or reconnecting existing functions, saving shared pipeline versions, and submitting runs to Prefect. See the [VM setup guide](server/README.md).
+This is a fully client-side React application — no backend required.
+
+## Open an existing project
+
+Select **Open project** in the header. Choose a source, select the pipeline, and click **Open pipeline**. Select a function on the canvas to read or edit its Python in the right-hand panel. The URL fragment `#open` opens the picker directly, including on a first visit.
+
+| Source | What to select |
+| --- | --- |
+| Local folder | The folder containing the Kedro project's `pyproject.toml`. |
+| GitHub repository | An `owner/repo` or repository URL. You can specify a revision and a subfolder. For a private repository, use a local clone or a fine-grained token with Contents read access. |
+| Registry file | A snapshot created in the project's Python environment. It lists the pipelines Kedro actually registered, including aliases and generated variants. |
+
+Folder and GitHub imports read standard `create_pipeline()` modules with a literal list of nodes and project-defined Python functions. For example, try `mahurtado/spaceflights` and select `data_engineering`. The browser reads the Python as text. It loads the base catalog's supported dataset types and paths. A GitHub import pins its reads to a single revision. A local import stays in the browser.
+
+### Projects with pipeline factories or namespaces
+
+From your trusted project directory, use its existing environment and the helper from this fork.
+
+```bash
+.venv/bin/python /path/to/kedro-builder/tools/inspect_project.py --output builder.kedro.json
+```
+
+The helper imports the project's pipeline registry and reads the functions behind the nodes. Pipeline computation and data loading are unnecessary. Open the resulting file with **Registry file**, or keep it beside `pyproject.toml` for folder import. GitHub import also recognises this filename at the selected project root. Regenerate it when the source changes. The file contains your function source, so give it the same visibility as the code.
+
+Builder saves edits to the active canvas in this browser. Opening another pipeline replaces that canvas. **Validate & Export** generates a new Kedro scaffold. An imported graph can reference project-specific helpers, bound arguments, parameters, custom datasets, configuration and dependencies that need the original project to execute. The importer displays parameter references as graph inputs and represents unsupported catalog types with the native memory dataset shape.
 
 ## Features
 
@@ -95,4 +119,4 @@ See [PROJECT_ARCHITECTURE.md](./PROJECT_ARCHITECTURE.md) for detailed architectu
 
 ## License
 
-This project is maintained by [kedro-org](https://github.com/kedro-org). See the repository for license details.
+This fork extends the upstream [Kedro Builder](https://github.com/kedro-org/kedro-builder). See the repository for license details.

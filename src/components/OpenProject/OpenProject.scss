@@ -1,0 +1,43 @@
+.open-project__overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 45%);
+  z-index: 10000;
+}
+.open-project {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10001;
+  width: min(520px, 94vw);
+  max-height: 88vh;
+  overflow: auto;
+  box-sizing: border-box;
+  background: var(--color-bg-1);
+  color: var(--color-text);
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 20%);
+  padding: 24px;
+  h2, p { margin: 0; }
+  p, small, summary { line-height: 1.5; }
+  p { margin: 12px 0; }
+  label { display: grid; gap: 5px; margin: 12px 0; }
+  input, select {
+    background: var(--color-bg-1);
+    color: var(--color-text);
+    font: inherit;
+    border: 1px solid var(--color-border-line);
+    border-radius: 4px;
+    padding: 7px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  summary { cursor: pointer; margin: 10px 0; }
+  small { display: block; color: var(--color-text-alt); margin: 10px 0; }
+  [role='alert'] { border-inline-start: 3px solid #d64545; padding-inline-start: 10px; }
+  &__header, &__actions { display: flex; align-items: center; gap: 8px; }
+  &__header { justify-content: space-between; }
+  &__actions { flex-wrap: wrap; }
+  &__form, &__selection { margin-top: 16px; border-top: 1px solid var(--color-border-line); }
+}

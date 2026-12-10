@@ -58,6 +58,7 @@ interface PipelineCanvasProps {
 
 const PipelineCanvasInner = ({ exportWizardOpen = false }: PipelineCanvasProps) => {
   const dispatch = useAppDispatch();
+  const imported = useAppSelector(state => Boolean(state.project.current?.id.startsWith('import-')));
 
   // Custom hooks for state management
   const {
@@ -212,6 +213,7 @@ const PipelineCanvasInner = ({ exportWizardOpen = false }: PipelineCanvasProps) 
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         connectionMode={ConnectionMode.Loose}
+        fitView={imported}
         defaultViewport={DEFAULT_VIEWPORT}
         minZoom={0.1}
         maxZoom={4}
