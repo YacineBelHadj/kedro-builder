@@ -1,0 +1,15 @@
+[Unit]
+Description=Kedro Builder project templates
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ec2-user
+WorkingDirectory=/home/ec2-user/kedro-builder/server
+EnvironmentFile=/etc/kedro-builder/service.env
+ExecStart=/home/ec2-user/kedro-builder/.venv/bin/uvicorn api:app --host 127.0.0.1 --port 8110
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

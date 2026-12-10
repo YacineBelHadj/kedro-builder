@@ -32,3 +32,8 @@ dist-ssr
 
 .claude
 coverage/*
+
+# Private template exports and Python service environments
+server/*.local.json
+__pycache__/
+.venv/
