@@ -133,6 +133,7 @@ export async function readPipeline(tree: SourceTree, path: string, src: string):
     nodes.push({
       name: name ? literal(name, code) : fn, functionCode: source,
       inputs: ports(fields.get('inputs') ?? fail(), code), outputs: ports(fields.get('outputs') ?? fail(), code),
+      tags: [],
     });
   }
   return nodes;

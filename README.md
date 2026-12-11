@@ -1,12 +1,18 @@
 # Kedro Builder
 
+This fork adds a **Python project workbench** for importing existing code, mapping
+functions through YAML, generating independent Kedro workflows, and running them
+with Prefect. See [the workbench guide](docs/PROJECT_WORKBENCH.md) and
+[the adaptation report](ADAPTATION_REPORT.md).
+
 > A visual drag-and-drop pipeline builder for [Kedro](https://github.com/kedro-org/kedro) projects.
 
 ## Overview
 
 Kedro Builder lets data teams design Kedro pipelines without touching YAML or Python boilerplate. Build pipelines visually, configure nodes and datasets through guided forms, validate the graph, preview the generated project structure, and export a production-ready Kedro project in seconds.
 
-This is a fully client-side React application — no backend required.
+The native visual editor runs in the browser. A local Python companion resolves
+registry compositions and supports function discovery and Prefect execution.
 
 ## Open an existing project
 
@@ -18,9 +24,13 @@ Select **Open project** in the header. Choose a source, select the pipeline, and
 | GitHub repository | An `owner/repo` or repository URL. You can specify a revision and a subfolder. For a private repository, use a local clone or a fine-grained token with Contents read access. |
 | Registry file | A snapshot created in the project's Python environment. It lists the pipelines Kedro actually registered, including aliases and generated variants. |
 
-Folder and GitHub imports read standard `create_pipeline()` modules with a literal list of nodes and project-defined Python functions. For example, try `mahurtado/spaceflights` and select `data_engineering`. The browser reads the Python as text. It loads the base catalog's supported dataset types and paths. A GitHub import pins its reads to a single revision. A local import stays in the browser.
+Folder and GitHub imports prefer `pipeline_registry.py` when it is present. With the companion running, the selector lists the registry's composed workflows and aliases, including `__default__`, instead of stopping at pipeline folders. The companion receives Python sources and project metadata; catalog presentation fields are read in the browser. A GitHub import pins its reads to a single revision. Projects without a registry retain the literal `create_pipeline()` module importer.
+
+**Import Python project** also detects Kedro metadata and opens a registered-pipeline preview. Choose a graph, inspect its namespaces/tags/inputs/outputs, or open it in the native canvas. Use **Build new workflows** to switch to explicit function/YAML mappings.
 
 ### Projects with pipeline factories or namespaces
+
+The source resolver supports project-local factories, `+`/`sum` composition, aliases, loops, conditionals, comprehensions, `find_pipelines()`, partial function arguments, pipeline selections, namespaces, parameter remapping, and tags. It uses Kedro's graph operations without importing the project or running its nodes. It is a bounded interpreter for supported declarations, not general Python execution. Unsupported constructions fail visibly and require a runtime snapshot.
 
 From your trusted project directory, use its existing environment and the helper from this fork.
 
@@ -31,6 +41,14 @@ From your trusted project directory, use its existing environment and the helper
 The helper imports the project's pipeline registry and reads the functions behind the nodes. Pipeline computation and data loading are unnecessary. Open the resulting file with **Registry file**, or keep it beside `pyproject.toml` for folder import. GitHub import also recognises this filename at the selected project root. Regenerate it when the source changes. The file contains your function source, so give it the same visibility as the code.
 
 Builder saves edits to the active canvas in this browser. Opening another pipeline replaces that canvas. **Validate & Export** generates a new Kedro scaffold. An imported graph can reference project-specific helpers, bound arguments, parameters, custom datasets, configuration and dependencies that need the original project to execute. The importer displays parameter references as graph inputs and represents unsupported catalog types with the native memory dataset shape.
+
+### Run a registered pipeline in Prefect
+
+After opening an imported pipeline, click **Run in Prefect** in the main header. The Python workbench registry preview has the same controls. Select the registry entry, enter the absolute **Local project folder** on the companion machine, and choose its Python interpreter if it differs from `.venv/bin/python`. That environment needs the original project's dependencies, Kedro 1.9, and Prefect 3.
+
+**Run … in Prefect** starts the selected pipeline immediately. **Serve … in Prefect** registers a deployment for UI-triggered and scheduled runs; keep the serving process alive. Enter the Prefect API URL under **Python environment and Prefect server**, or use the companion's existing Prefect configuration. Serving requires a persistent API. The controls expose runtime parameters, Kedro environment, logs, and cancellation.
+
+Execution uses the local project's actual registry, catalog, hooks, and configuration. It does not execute browser canvas edits or rewrite the original modules. GitHub imports therefore need a matching local checkout to run. Previewing a project never starts training.
 
 ## Features
 
@@ -46,19 +64,32 @@ Builder saves edits to the active canvas in this browser. Opening another pipeli
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 18.20.1 or newer
+- [Node.js](https://nodejs.org/) 22.12 or newer
 - npm 10 or newer
 
 ### Install and run
 
 ```bash
-git clone https://github.com/YacineBelHadj/kedro-builder.git
+git clone -b codex/project-import-workflows https://github.com/YacineBelHadj/kedro-builder.git
 cd kedro-builder
 npm install
 npm run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173) in your browser.
+
+To resolve registered pipelines and use **Import Python project**, start the companion in another terminal
+(Python 3.11+):
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r companion/requirements.txt
+python -m companion.server
+```
+
+For a single-process local installation, run `npm run build`, then
+`python3 -m companion.server` and open http://127.0.0.1:8001.
 
 ## Usage
 
@@ -79,7 +110,7 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 | Forms | react-hook-form, Zod |
 | Styling | SCSS with BEM conventions, Radix UI primitives |
 | Code gen | JSZip, TypeScript string templates |
-| Testing | Vitest, React Testing Library (375 tests, 47 test files) |
+| Testing | Vitest, React Testing Library (391 tests, 50 test files), Python registry and execution checks |
 
 ## Project Structure
 

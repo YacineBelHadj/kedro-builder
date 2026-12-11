@@ -1,0 +1,57 @@
+version: 1
+project:
+  name: Mean model workflows
+  package_name: mean_workflows
+dependencies: []
+default_workflow: training
+parameters:
+  training_values: [1, 2, 3]
+  test_values: [3, 4]
+  prediction_values: [10, 11]
+  adaptation_values: [4, 5, 6]
+catalog:
+  candidate_model:
+    type: json.JSONDataset
+    filepath: data/candidate_model.json
+  source_model:
+    type: json.JSONDataset
+    filepath: "${runtime_params:model_path,data/candidate_model.json}"
+  adapted_model:
+    type: json.JSONDataset
+    filepath: data/adapted_model.json
+  predictions:
+    type: json.JSONDataset
+    filepath: data/predictions.json
+  metrics:
+    type: json.JSONDataset
+    filepath: data/metrics.json
+workflows:
+  training:
+    tags: [training]
+    nodes:
+      - name: fit
+        function: model:train
+        inputs: {values: "params:training_values"}
+        outputs: candidate_model
+      - name: predict_test
+        function: model:predict
+        inputs: {model: candidate_model, values: "params:test_values"}
+        outputs: test_predictions
+      - name: evaluate
+        function: model:evaluate
+        inputs: {predictions: test_predictions, expected: "params:test_values"}
+        outputs: metrics
+  inference:
+    tags: [inference]
+    nodes:
+      - name: predict
+        function: model:predict
+        inputs: {model: source_model, values: "params:prediction_values"}
+        outputs: predictions
+  adaptation:
+    tags: [adaptation]
+    nodes:
+      - name: update
+        function: model:adapt
+        inputs: {parent: source_model, values: "params:adaptation_values"}
+        outputs: adapted_model

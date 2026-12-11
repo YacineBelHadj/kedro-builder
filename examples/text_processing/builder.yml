@@ -1,0 +1,24 @@
+version: 1
+project:
+  name: Text processing
+  package_name: text_workflows
+dependencies: []
+default_workflow: processing
+parameters:
+  text: "  A different Python project  "
+catalog:
+  counts:
+    type: json.JSONDataset
+    filepath: data/counts.json
+workflows:
+  processing:
+    tags: [text]
+    nodes:
+      - name: clean
+        function: text_tools:normalize
+        inputs: {text: "params:text"}
+        outputs: clean_text
+      - name: count
+        function: text_tools:count_words
+        inputs: {text: clean_text}
+        outputs: counts

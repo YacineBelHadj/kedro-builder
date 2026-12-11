@@ -36,7 +36,7 @@ function OpenForm({ close, hasContent }: { close: () => void; hasContent: boolea
       const result = await load(controller.signal);
       if (!controller.signal.aborted) {
         setIndex(result);
-        setChoice(result.choices[0]);
+        setChoice(result.choices.includes('__default__') ? '__default__' : result.choices[0]);
       }
     } catch (e) {
       if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not open project.');

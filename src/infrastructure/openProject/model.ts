@@ -6,6 +6,8 @@ import type { DatasetType, KedroDataset, KedroConnection, KedroNode } from '../.
 const name = z.string().min(1);
 const nodeSchema = z.object({
   name, inputs: z.array(name), outputs: z.array(name), functionCode: z.string().optional(),
+  tags: z.array(z.string()).default([]), namespace: z.string().nullable().optional(),
+  functionRef: z.string().optional(), boundArguments: z.record(z.string(), z.unknown()).optional(),
 });
 const catalogEntry = z.object({ type: z.string().optional(), filepath: z.string().optional() });
 export const projectSchema = z.object({
@@ -13,11 +15,12 @@ export const projectSchema = z.object({
   name, packageName: name,
   catalog: z.record(z.string(), catalogEntry).default({}),
   pipelines: z.array(z.object({ name, nodes: z.array(nodeSchema) })).min(1),
+  resolution: z.enum(['source', 'runtime']).optional(),
 });
 export type ProjectSource = z.infer<typeof projectSchema>;
 export type SourcePipeline = ProjectSource['pipelines'][number];
 export type SourceNode = z.infer<typeof nodeSchema>;
-export const registryHint = 'For generated or composed pipelines, create a registry file with tools/inspect_project.py in the project environment and open that file.';
+export const registryHint = 'For unsupported dynamic Python, create a registry file with tools/inspect_project.py in the project environment and open that file.';
 
 export function readRegistry(text: string): ProjectSource {
   const result = projectSchema.safeParse(JSON.parse(text));
@@ -87,7 +90,7 @@ export function createCanvas(source: ProjectSource, pipeline: SourcePipeline) {
   return {
     project: {
       id: 'import-' + generateNodeId(), name: source.name, description: '',
-      pythonPackage: source.packageName, pipelineName: pipeline.name, createdAt: now, updatedAt: now,
+      pythonPackage: source.packageName, pipelineName: pipeline.name, createdAt: now, updatedAt: now, registry: source,
     },
     nodes, datasets: [...datasets.values()], connections: [...connections.values()],
   };
