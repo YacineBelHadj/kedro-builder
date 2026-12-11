@@ -1,12 +1,18 @@
 # Kedro Builder
 
+This fork adds a **Python project workbench** for importing existing code, mapping
+functions through YAML, generating independent Kedro workflows, and running them
+with Prefect. See [the workbench guide](docs/PROJECT_WORKBENCH.md) and
+[the adaptation report](ADAPTATION_REPORT.md).
+
 > A visual drag-and-drop pipeline builder for [Kedro](https://github.com/kedro-org/kedro) projects.
 
 ## Overview
 
 Kedro Builder lets data teams design Kedro pipelines without touching YAML or Python boilerplate. Build pipelines visually, configure nodes and datasets through guided forms, validate the graph, preview the generated project structure, and export a production-ready Kedro project in seconds.
 
-This is a fully client-side React application — no backend required.
+The native visual editor and existing-project importer run in the browser. The new
+Python workbench uses an optional local companion for AST discovery and execution.
 
 ## Open an existing project
 
@@ -46,19 +52,29 @@ Builder saves edits to the active canvas in this browser. Opening another pipeli
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 18.20.1 or newer
+- [Node.js](https://nodejs.org/) 22.12 or newer
 - npm 10 or newer
 
 ### Install and run
 
 ```bash
-git clone https://github.com/YacineBelHadj/kedro-builder.git
+git clone -b codex/project-import-workflows https://github.com/YacineBelHadj/kedro-builder.git
 cd kedro-builder
 npm install
 npm run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173) in your browser.
+
+To use **Import Python project**, also start the companion in another terminal
+(Python 3.11+):
+
+```sh
+python3 -m companion.server
+```
+
+For a single-process local installation, run `npm run build`, then
+`python3 -m companion.server` and open http://127.0.0.1:8001.
 
 ## Usage
 

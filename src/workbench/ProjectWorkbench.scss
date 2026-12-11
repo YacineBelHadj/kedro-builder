@@ -1,0 +1,53 @@
+.workbench-overlay { position: fixed; inset: 0; background: #101923b3; z-index: 1100; }
+.workbench {
+  position: fixed; inset: 18px; z-index: 1101; display: flex; flex-direction: column; background: #f7f9fb; color: #233140; border-radius: 14px; box-shadow: 0 20px 70px #0005; overflow: hidden; font-size: 13px;
+  h2 { font-size: 22px; margin: 0 0 5px; }
+  h3 { font-size: 14px; margin: 0 0 12px; }
+  p { line-height: 1.5; margin: 6px 0 12px; }
+  code, pre, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  code { overflow-wrap: anywhere; font-size: 11px; }
+  button, .workbench__file-button { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #c8d0d9; border-radius: 6px; background: white; color: #233140; padding: 7px 11px; cursor: pointer; font: inherit; gap: 6px; }
+  button:hover, .workbench__file-button:hover { border-color: #536e84; background: #f1f5f8; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  input, select, textarea { background: white; color: #233140; border: 1px solid #c8d0d9; padding: 7px; border-radius: 5px; font-size: 12px; min-width: 0; }
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+  pre { font-size: 11px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  &__header { padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; background: #162d40; color: white; }
+  &__header p { color: #c5d5e0; margin: 0; }
+  &__close { font-size: 24px !important; }
+  &__toolbar { padding: 12px 20px; display: flex; align-items: end; gap: 8px; border-bottom: 1px solid #dce2e7; flex-wrap: wrap; }
+  &__body { flex: 1; min-height: 0; display: grid; grid-template-columns: 235px minmax(300px, 1fr) 270px; }
+  &__library, &__inspector { padding: 16px; overflow-y: auto; }
+  &__library { border-right: 1px solid #dce2e7; }
+  &__library > input { width: 100%; margin-bottom: 12px; box-sizing: border-box; }
+  &__library article { padding: 12px 0; border-top: 1px solid #dce2e7; }
+  &__library article strong, &__library article > code { display: block; margin-bottom: 5px; }
+  &__library details { margin-top: 10px; }
+  &__library summary { cursor: pointer; font-size: 11px; }
+  &__notice { padding: 8px; background: #fff3d4; color: #725314; border-radius: 4px; }
+  &__editor { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: white; }
+  &__stage { display: flex; align-items: end; gap: 8px; padding: 14px; flex-wrap: wrap; }
+  &__stage > input { width: 165px; }
+  &__graph .react-flow__controls-button { width: 26px; height: 26px; padding: 4px; }
+  &__graph .react-flow__controls-button svg { width: 12px; height: 12px; }
+  nav { padding: 0 14px 12px; display: flex; gap: 8px; }
+  nav button[aria-pressed=true] { background: #ffce32; border-color: #e4b324; }
+  &__editor > textarea { flex: 1; min-height: 180px; border-radius: 0; border-left: 0; border-right: 0; padding: 16px; resize: none; line-height: 1.65; tab-size: 2; background: #fbfcfe; }
+  &__graph { flex: 1; min-height: 220px; background: #fbfcfe; }
+  &__files { flex: 1; min-height: 0; overflow: auto; padding: 14px; }
+  &__files select { width: 100%; }
+  &__validation { padding: 12px 16px; background: #eef4f7; max-height: 140px; overflow: auto; font-size: 11px; }
+  &__validation ul { margin: 7px 0 0; padding-left: 18px; }
+  &__inspector { border-left: 1px solid #dce2e7; }
+  &__inspector label { margin-bottom: 10px; }
+  &__inspector > button { width: 100%; margin: 5px 0; }
+  &__inspector h3:not(:first-child) { border-top: 1px solid #dce2e7; padding-top: 18px; margin-top: 18px; }
+  &__job { margin-top: 12px; }
+  &__job pre { max-height: 220px; overflow: auto; background: #172a39; color: #e1edf6; padding: 10px; border-radius: 4px; }
+  &__error { background: #fde6e4; color: #8d2921; padding: 10px 20px; max-height: 100px; overflow: auto; white-space: pre-wrap; }
+  footer { padding: 12px 20px; display: flex; align-items: center; gap: 8px; border-top: 1px solid #dce2e7; }
+  footer span { margin-right: auto; font-size: 11px; }
+  footer button:last-child { background: #ffce32; border-color: #e4b324; }
+}
+@media (max-width: 1050px) { .workbench { inset: 6px; &__body { grid-template-columns: 190px minmax(270px, 1fr); } &__inspector { grid-column: 1 / -1; max-height: 230px; border-top: 1px solid #dce2e7; } &__library, &__editor { min-height: 320px; } &__body { overflow: auto; } } }
+@media (max-width: 650px) { .workbench { &__body { display: block; } &__library { max-height: 180px; } &__editor { height: 500px; } &__toolbar, footer { flex-wrap: wrap; } &__header { padding: 12px; } } }

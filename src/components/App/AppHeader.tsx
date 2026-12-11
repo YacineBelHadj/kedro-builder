@@ -5,6 +5,7 @@ import { openTutorial } from '../../features/onboarding/onboardingSlice';
 import { SettingsModal } from '../Settings';
 import { OpenProjectDialog } from '../OpenProject/OpenProjectDialog';
 import { Code, Download, Edit2, Settings } from 'lucide-react';
+import { ProjectWorkbench } from '../../workbench/ProjectWorkbench';
 
 interface AppHeaderProps {
   hasPipelineContent: boolean;
@@ -21,6 +22,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ hasPipelineContent, onView
   const currentProject = useAppSelector((state) => state.project.current);
   const showExportWizard = useAppSelector((state) => state.ui.showExportWizard);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isWorkbenchOpen, setIsWorkbenchOpen] = useState(false);
 
   const handleOpenTutorial = () => {
     dispatch(openTutorial());
@@ -68,6 +70,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ hasPipelineContent, onView
 
         <div className="app__header-actions">
           <OpenProjectDialog hasContent={hasPipelineContent} />
+          <button className="app__header-button" onClick={() => setIsWorkbenchOpen(true)}>Import Python project</button>
           <button className="app__header-button" onClick={handleOpenTutorial} title="Tutorial">
             Tutorial
           </button>
@@ -105,6 +108,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ hasPipelineContent, onView
 
       {/* Settings Modal */}
       <SettingsModal isOpen={isSettingsOpen} onClose={handleCloseSettings} />
+      <ProjectWorkbench open={isWorkbenchOpen} onClose={() => setIsWorkbenchOpen(false)} />
     </header>
   );
 };
