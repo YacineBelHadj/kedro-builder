@@ -35,7 +35,8 @@ def inspect_project(root):
     for name, pipeline in sorted(pipelines.items()):
         nodes = []
         for node in pipeline.nodes:
-            entry = {"name": node.name, "inputs": node.inputs, "outputs": node.outputs}
+            entry = {"name": node.name, "inputs": node.inputs, "outputs": node.outputs,
+                     "tags": sorted(node.tags), "namespace": node.namespace}
             code = function_source(node.func, source_dir)
             if code:
                 entry["functionCode"] = code
@@ -55,7 +56,7 @@ def inspect_project(root):
         for key, value in (yaml.safe_load(path.read_text()) or {}).items():
             if isinstance(key, str) and isinstance(value, dict):
                 catalog[key] = {k: value[k] for k in ("type", "filepath") if isinstance(value.get(k), str)}
-    return {"format": "kedro-builder/v1", "name": metadata.project_name,
+    return {"format": "kedro-builder/v1", "resolution": "runtime", "name": metadata.project_name,
             "packageName": metadata.package_name, "catalog": catalog, "pipelines": result}
 
 

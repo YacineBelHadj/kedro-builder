@@ -93,5 +93,17 @@ class WorkspaceTests(unittest.TestCase):
         snapshot = self.workspace.stop(job['id'])
         self.assertEqual(snapshot['status'], 'stopped')
 
+    def test_registered_runner_checks_project_identity_and_environment_before_start(self):
+        project = self.project()
+        with self.assertRaisesRegex(ValueError, 'match'):
+            self.workspace.start_registered(project['path'], '', 'different', 'training', 'run')
+        with self.assertRaisesRegex(ValueError, 'absolute'):
+            self.workspace.start_registered('relative/project', '', 'example', 'training', 'run')
+        with self.assertRaisesRegex(ValueError, 'interpreter'):
+            self.workspace.start_registered(project['path'], '/missing/python', 'example', 'training', 'run')
+        with self.assertRaisesRegex(ValueError, 'credentials'):
+            self.workspace.start_registered(project['path'], '', 'example', 'training', 'run', api_url='http://user:password@server/api')
+        self.assertEqual(self.workspace.jobs, {})
+
 
 if __name__ == '__main__': unittest.main()

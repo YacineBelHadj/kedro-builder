@@ -80,6 +80,39 @@ export function registryIndex(project: ProjectSource): ProjectIndex {
   };
 }
 
+async function readCatalog(tree: SourceTree): Promise<ProjectSource['catalog']> {
+  const catalog: ProjectSource['catalog'] = Object.create(null);
+  for (const file of tree.paths.filter(p => /^conf\/base\/(?:[^/]+\/)*catalog[^/]*(?:\/[^/]+)*\.ya?ml$/.test(p)).sort()) {
+    const config = yaml(await tree.read(file));
+    for (const [key, value] of Object.entries(config ?? {})) {
+      if (value && typeof value === 'object') {
+        const { type, filepath } = value as {type?: unknown; filepath?: unknown};
+        catalog[key] = { type: typeof type === 'string' ? type : undefined, filepath: typeof filepath === 'string' ? filepath : undefined };
+      }
+    }
+  }
+  return catalog;
+}
+
+async function resolveRegistry(tree: SourceTree, sourceRoot: string): Promise<ProjectIndex> {
+  const prefix = sourceRoot ? sourceRoot + '/' : '';
+  const paths = tree.paths.filter(path => path === 'pyproject.toml' || path.startsWith(prefix) && path.endsWith('.py') && !privateDir.test(path));
+  if (paths.length > 2000) throw new Error('Select a smaller project: at most 2000 source files can be inspected.');
+  const files = Object.fromEntries(await Promise.all(paths.map(async path => [path, await tree.read(path)] as const)));
+  if (Object.values(files).reduce((size, value) => size + new TextEncoder().encode(value).length, 0) > 2_000_000) throw new Error('Source exceeds the 2 MB inspection limit.');
+  let response: Response;
+  try {
+    response = await fetch('/api/registry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ files }) });
+  } catch { throw new Error('Start the local companion to resolve pipeline_registry.py: python -m companion.server. ' + registryHint); }
+  let data;
+  try { data = await response.json(); }
+  catch { throw new Error('Start the local companion to resolve pipeline_registry.py: python -m companion.server. ' + registryHint); }
+  if (!response.ok) throw new Error(data.error || 'Could not resolve pipeline_registry.py. ' + registryHint);
+  const project = readRegistry(JSON.stringify(data));
+  project.catalog = await readCatalog(tree);
+  return registryIndex(project);
+}
+
 export async function openTree(tree: SourceTree): Promise<ProjectIndex> {
   if (tree.paths.includes('builder.kedro.json')) return registryIndex(readRegistry(await tree.read('builder.kedro.json')));
   if (!tree.paths.includes('pyproject.toml')) throw new Error('Choose the project folder containing pyproject.toml.');
@@ -89,7 +122,9 @@ export async function openTree(tree: SourceTree): Promise<ProjectIndex> {
   const kedro = manifest.tool?.kedro;
   if (!kedro?.package_name) throw new Error('This pyproject.toml has no tool.kedro.package_name.');
   const src = (kedro.source_dir ?? 'src').replace(/^\.\//, '').replace(/\/$/, '');
-  const prefix = src + '/' + kedro.package_name.replaceAll('.', '/') + '/pipelines/';
+  const packagePath = (src ? src + '/' : '') + kedro.package_name.replaceAll('.', '/');
+  if (tree.paths.includes(packagePath + '/pipeline_registry.py')) return resolveRegistry(tree, src);
+  const prefix = packagePath + '/pipelines/';
   const modules = new Map<string, string>();
   const suffix = '/pipeline.py';
   for (const path of tree.paths) {
@@ -106,16 +141,7 @@ export async function openTree(tree: SourceTree): Promise<ProjectIndex> {
       const path = modules.get(choice);
       if (!path) throw new Error('Select a pipeline module.');
       const nodes = await readPipeline(tree, path, src);
-      const catalog: ProjectSource['catalog'] = Object.create(null);
-      for (const file of tree.paths.filter(p => /^conf\/base\/(?:[^/]+\/)*catalog[^/]*(?:\/[^/]+)*\.ya?ml$/.test(p)).sort()) {
-        const config = yaml(await tree.read(file));
-        for (const [key, value] of Object.entries(config ?? {})) {
-          if (value && typeof value === 'object') {
-            const { type, filepath } = value as {type?: unknown; filepath?: unknown};
-            catalog[key] = { type: typeof type === 'string' ? type : undefined, filepath: typeof filepath === 'string' ? filepath : undefined };
-          }
-        }
-      }
+      const catalog = await readCatalog(tree);
       const pipeline = { name: choice, nodes };
       return { project: { format: 'kedro-builder/v1', name, packageName, catalog, pipelines: [pipeline] }, pipeline };
     },

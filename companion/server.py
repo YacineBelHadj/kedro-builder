@@ -106,6 +106,38 @@ class Workspace:
         finally:
             with self.lock: job['process'] = None
 
+    def start_registered(self, project_path, python_path, package_name, pipeline_name, action, params=None, env='local', api_url=''):
+        if action not in {'run', 'serve'}: raise ValueError('Choose run or serve')
+        if not isinstance(project_path, str) or not Path(project_path).is_absolute(): raise ValueError('Enter the absolute local project folder on the companion machine')
+        root = Path(project_path).resolve()
+        if not (root / 'pyproject.toml').is_file(): raise ValueError('The selected folder has no pyproject.toml')
+        metadata = tomllib.loads((root / 'pyproject.toml').read_text())
+        if metadata.get('tool', {}).get('kedro', {}).get('package_name') != package_name:
+            raise ValueError('This local folder does not match the imported Kedro package')
+        if not isinstance(pipeline_name, str) or not pipeline_name: raise ValueError('Select a registered pipeline')
+        if params is not None and not isinstance(params, dict): raise ValueError('Runtime parameters must be a JSON object')
+        if not isinstance(env, str) or not isinstance(api_url, str): raise ValueError('Invalid environment or Prefect API URL')
+        if api_url:
+            parsed = urlparse(api_url)
+            if parsed.scheme not in {'http', 'https'} or not parsed.hostname or parsed.username or parsed.password:
+                raise ValueError('Enter an HTTP(S) Prefect API URL without embedded credentials')
+        if python_path and (not isinstance(python_path, str) or not Path(python_path).is_absolute()): raise ValueError('The Python interpreter must be an absolute executable path')
+        python = Path(python_path) if python_path else root / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+        if not python.is_file(): raise ValueError('Choose the Python interpreter from the existing project environment, with Kedro and Prefect installed')
+        key = 'registered:' + str(root)
+        with self.lock:
+            if any(job['project_id'] == key and job['status'] == 'running' for job in self.jobs.values()):
+                raise ValueError('This project already has an active job; stop it first')
+            job_id = uuid4().hex
+            job = dict(id=job_id, project_id=key, action=action, pipeline_name=pipeline_name, status='running', exit_code=None, log='', process=None)
+            self.jobs[job_id] = job
+        command = [str(python), str(Path(__file__).with_name('run_registry.py')), '--project', str(root),
+                   '--pipeline', pipeline_name, '--params', json.dumps(params or {}), '--env', env]
+        if action == 'serve': command.append('--serve')
+        if api_url: command += ['--api-url', api_url]
+        threading.Thread(target=self._execute, args=(job, root, [command]), daemon=True).start()
+        return self.snapshot(job_id)
+
     def snapshot(self, job_id):
         with self.lock:
             if job_id not in self.jobs: raise ValueError('Job not found')
@@ -168,9 +200,18 @@ def handler(workspace, static_root):
                 data = json.loads(self.rfile.read(length))
                 if not isinstance(data, dict): raise ValueError('Expected a JSON object')
                 if self.path == '/api/inspect': result = inspect_project(data.get('files'), data.get('source_root', 'src'))
+                elif self.path == '/api/registry':
+                    from .registry import resolve_registry, HINT
+                    try: result = resolve_registry(data.get('files'))
+                    except (ValueError, TypeError, KeyError, SyntaxError, RecursionError) as error:
+                        raise ValueError(f'{error} {HINT}') from error
                 elif self.path == '/api/projects': result = workspace.submit(data.get('files'))
                 elif self.path == '/api/jobs':
                     result = workspace.start(data.get('project_id'), data.get('action'), data.get('stage', ''), data.get('params'), data.get('env', 'local'), data.get('model_uri'))
+                elif self.path == '/api/registered-jobs':
+                    result = workspace.start_registered(data.get('project_path'), data.get('python_path'), data.get('package_name'),
+                                                        data.get('pipeline_name'), data.get('action'), data.get('params'),
+                                                        data.get('env', 'local'), data.get('api_url', ''))
                 else: return self.respond({'error': 'Not found'}, 404)
                 self.respond(result)
             except (ValueError, TypeError, KeyError) as error: self.respond({'error': str(error)}, 400)

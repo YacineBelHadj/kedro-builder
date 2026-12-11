@@ -84,6 +84,7 @@ export const KedroProjectSchema = z.object({
   pipelineName: z.string(),
   createdAt: z.number(),
   updatedAt: z.number(),
+  registry: z.unknown().optional(),
 });
 
 // KedroNode schema

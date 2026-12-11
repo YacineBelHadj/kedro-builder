@@ -17,6 +17,17 @@
   &__close { font-size: 24px !important; }
   &__toolbar { padding: 12px 20px; display: flex; align-items: end; gap: 8px; border-bottom: 1px solid #dce2e7; flex-wrap: wrap; }
   &__body { flex: 1; min-height: 0; display: grid; grid-template-columns: 235px minmax(300px, 1fr) 270px; }
+  &__registry { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  &__registry-heading { display: flex; align-items: end; gap: 18px; padding: 14px 20px 0; flex-wrap: wrap; }
+  &__registry-heading select { min-width: 180px; }
+  &__registry-note { padding: 0 20px; font-size: 11px; }
+  &__registry-content { display: grid; grid-template-columns: minmax(250px, 1fr) 270px; flex: 1; min-height: 0; }
+  &__registry-content > .workbench__inspector { grid-column: auto; min-height: 0; max-height: none; overflow-wrap: anywhere; }
+  &__registry-content .workbench__graph { min-height: 0; }
+  &__registered-run { border-bottom: 1px solid #dce2e7; padding-bottom: 12px; margin-bottom: 18px; }
+  &__registered-run summary { cursor: pointer; margin: 8px 0; }
+  &__run-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  &__run-actions button:first-child { background: #ffce32; border-color: #e4b324; }
   &__library, &__inspector { padding: 16px; overflow-y: auto; }
   &__library { border-right: 1px solid #dce2e7; }
   &__library > input { width: 100%; margin-bottom: 12px; box-sizing: border-box; }
@@ -51,3 +62,4 @@
 }
 @media (max-width: 1050px) { .workbench { inset: 6px; &__body { grid-template-columns: 190px minmax(270px, 1fr); } &__inspector { grid-column: 1 / -1; max-height: 230px; border-top: 1px solid #dce2e7; } &__library, &__editor { min-height: 320px; } &__body { overflow: auto; } } }
 @media (max-width: 650px) { .workbench { &__body { display: block; } &__library { max-height: 180px; } &__editor { height: 500px; } &__toolbar, footer { flex-wrap: wrap; } &__header { padding: 12px; } } }
+@media (max-width: 650px) { .workbench__registry-content { grid-template-columns: 1fr; overflow: auto; } .workbench__registry-content .workbench__graph { min-height: 320px; } }

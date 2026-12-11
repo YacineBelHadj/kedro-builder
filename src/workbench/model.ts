@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { parseDocument, stringify } from 'yaml';
 import { isPythonKeyword } from '../validation/inputValidation';
+import { projectSchema } from '../infrastructure/openProject/model';
 
 const identifier = z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/).refine(value => !isPythonKeyword(value), 'Python keywords are not identifiers');
 const datasetName = z.string().min(1).refine(value => !/[\n\r]/.test(value), 'Use a single-line dataset name');
@@ -14,6 +15,7 @@ export const BundleSchema = z.object({
   components: z.array(ComponentSchema),
   dependencies: z.array(z.string()),
   diagnostics: z.array(z.string()),
+  registry: projectSchema.optional(), registry_error: z.string().optional(),
 });
 export type SourceBundle = z.infer<typeof BundleSchema>;
 export type PythonComponent = z.infer<typeof ComponentSchema>;

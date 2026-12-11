@@ -73,4 +73,15 @@ def inspect_project(files, source_root='src'):
                                    documentation=ast.get_docstring(function) or '', signature=f'{name}({ast.unparse(function.args)})',
                                    arguments=arguments, supported=not reasons, reason=' '.join(reasons)))
     if not sources: diagnostics.append('No Python modules found. Check the source root (use an empty root for a flat project).')
-    return dict(files=sources, components=components, dependencies=dependencies, diagnostics=diagnostics)
+    result = dict(files=sources, components=components, dependencies=dependencies, diagnostics=diagnostics)
+    if metadata:
+        try:
+            kedro = tomllib.loads(metadata).get('tool', {}).get('kedro', {})
+            if kedro.get('package_name'):
+                from .registry import resolve_registry, HINT
+                try: result['registry'] = resolve_registry(files)
+                except (ValueError, TypeError, KeyError, SyntaxError, RecursionError) as error:
+                    result['registry_error'] = f'{error} {HINT}'
+        except tomllib.TOMLDecodeError:
+            pass  # Already included in the discovery diagnostics.
+    return result

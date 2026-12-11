@@ -5,6 +5,10 @@ import JSZip from 'jszip';
 import { BundleSchema, addComponent, emptyManifest, parseManifest, validateManifest, type Manifest, type SourceBundle, type WorkflowNode } from './model';
 import { generateProject } from './generate';
 import { WorkflowGraph } from './WorkflowGraph';
+import { RegistryPreview } from './RegistryPreview';
+import type { ProjectSource, SourcePipeline } from '../infrastructure/openProject/model';
+import { api, type Job } from './api';
+import { useRegistryRun } from './useRegistryRun';
 import modelSource from '../../examples/mean_model/model.py?raw';
 import modelMapping from '../../examples/mean_model/builder.yml?raw';
 import textSource from '../../examples/text_processing/text_tools.py?raw';
@@ -13,18 +17,7 @@ import './ProjectWorkbench.scss';
 
 const STORAGE = 'kedro-builder-workbench-v1';
 const EMPTY: SourceBundle = { files: {}, components: [], dependencies: [], diagnostics: [] };
-interface Job { id: string; status: string; action: string; log: string; exit_code: number | null }
 interface Prepared { id: string; fingerprint: string; ready: boolean }
-
-async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  let response: Response;
-  try { response = await fetch(`/api/${path}`, { method, headers: body === undefined ? undefined : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }); }
-  catch { throw new Error('Start the local companion with: python -m companion.server'); }
-  let data;
-  try { data = await response.json(); } catch { throw new Error('The local companion is unavailable. Run: python -m companion.server'); }
-  if (!response.ok) throw new Error(data.error || 'The companion request failed');
-  return data as T;
-}
 
 function savedWorkspace(): { bundle: SourceBundle; yaml: string; stage: string } {
   try {
@@ -40,9 +33,11 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ProjectWorkbench({ onClose, open = true }: { onClose: () => void; open?: boolean }) {
+export function ProjectWorkbench({ onClose, open = true, onOpenRegistry }: { onClose: () => void; open?: boolean; onOpenRegistry?: (project: ProjectSource, pipeline: SourcePipeline) => void }) {
   const [initial] = useState(savedWorkspace);
+  const registryRunner = useRegistryRun();
   const [bundle, setBundle] = useState(initial.bundle);
+  const [registryVisible, setRegistryVisible] = useState(Boolean(initial.bundle.registry || initial.bundle.registry_error));
   const [yaml, setYaml] = useState(initial.yaml);
   const [stage, setStage] = useState(initial.stage);
   const [sourceRoot, setSourceRoot] = useState('src');
@@ -108,6 +103,7 @@ export function ProjectWorkbench({ onClose, open = true }: { onClose: () => void
   async function inspect(filesToRead: Record<string, string>, root: string, mapping?: string) {
     const result = BundleSchema.parse(await api('inspect', 'POST', { files: filesToRead, source_root: root }));
     setBundle(result); setYaml(mapping || emptyManifest(result.dependencies)); setStage('training'); setSelected(''); setTab('mapping'); setPrepared(undefined);
+    setRegistryVisible(Boolean(result.registry || result.registry_error));
   }
 
   async function importDirectory(list: FileList | null) {
@@ -158,10 +154,11 @@ export function ProjectWorkbench({ onClose, open = true }: { onClose: () => void
         <button disabled={busy || running} onClick={() => void attempt(() => inspect({ 'model.py': modelSource }, '', modelMapping))}>Model example</button>
         <button disabled={busy || running} onClick={() => void attempt(() => inspect({ 'text_tools.py': textSource }, '', textMapping))}>Text example</button>
         <label className="workbench__file-button">Load mapping<input type="file" accept=".yml,.yaml" disabled={running} hidden onChange={event => { const item = event.target.files?.[0]; if (item) void attempt(async () => setYaml(await item.text())); event.target.value = ''; }} /></label>
-        <label className="workbench__file-button">Restore workspace<input type="file" accept=".json" disabled={running} hidden onChange={event => { const item = event.target.files?.[0]; if (item) void attempt(async () => { const data = JSON.parse(await item.text()); const restored = BundleSchema.parse(data.bundle); if (typeof data.yaml !== 'string') throw new Error('Invalid workspace'); setBundle(restored); setYaml(data.yaml); setStage(data.stage || 'training'); }); event.target.value = ''; }} /></label>
+        <label className="workbench__file-button">Restore workspace<input type="file" accept=".json" disabled={running} hidden onChange={event => { const item = event.target.files?.[0]; if (item) void attempt(async () => { const data = JSON.parse(await item.text()); const restored = BundleSchema.parse(data.bundle); if (typeof data.yaml !== 'string') throw new Error('Invalid workspace'); setBundle(restored); setRegistryVisible(Boolean(restored.registry || restored.registry_error)); setYaml(data.yaml); setStage(data.stage || 'training'); }); event.target.value = ''; }} /></label>
+        {(bundle.registry || bundle.registry_error) && <button onClick={() => setRegistryVisible(!registryVisible)}>{registryVisible ? 'Build new workflows' : 'Registered pipelines'}</button>}
       </div>
       {error && <div role="alert" className="workbench__error">{error}</div>}
-      <div className="workbench__body">
+      {registryVisible ? (bundle.registry ? <RegistryPreview project={bundle.registry} onOpenCanvas={onOpenRegistry} runner={registryRunner}/> : <div className="workbench__error" role="alert"><h3>Could not resolve the project registry</h3><p>{bundle.registry_error}</p><p>Open a runtime snapshot through Open project → Registry file, or choose Build new workflows for explicit function mappings.</p></div>) : <div className="workbench__body">
         <aside className="workbench__library"><h3>Project components <small>{bundle.components.length}</small></h3><input aria-label="Search components" placeholder="Search functions…" value={query} onChange={event => setQuery(event.target.value)} />
           {!bundle.components.length && <p>Import a Python folder or load an example. Start the companion with <code>python -m companion.server</code>.</p>}
           {bundle.diagnostics.map((message, index) => <p className="workbench__notice" key={index}>{message}</p>)}
@@ -189,8 +186,8 @@ export function ProjectWorkbench({ onClose, open = true }: { onClose: () => void
           {!ready && prepared && <p>Prepare the current project version before running.</p>}
           {job && <div className="workbench__job"><strong>{job.action}: {job.status}</strong>{running && <button onClick={() => void attempt(async () => setJob(await api<Job>(`jobs/${job.id}`, 'DELETE')))}>Stop job</button>}<pre aria-label="Execution log">{job.log || 'Starting…'}</pre></div>}
         </aside>
-      </div>
-      <footer><span>{Object.keys(bundle.files).length} source files · {busy ? 'Working…' : 'Source discovery does not execute Python'}</span><button onClick={() => download(new Blob([JSON.stringify({ bundle, yaml, stage }, null, 2)], { type: 'application/json' }), 'builder-workspace.json')}>Save workspace</button><button disabled={!files} onClick={() => download(new Blob([yaml], { type: 'application/yaml' }), 'builder.yml')}>Save mapping</button><button disabled={!files || busy} onClick={() => void attempt(async () => { const zip = new JSZip(); Object.entries(files!).forEach(([name, content]) => zip.file(name, content)); download(await zip.generateAsync({ type: 'blob' }), `${checked.manifest!.project.package_name}.zip`); })}>Export Kedro project</button></footer>
+      </div>}
+      <footer><span>{Object.keys(bundle.files).length} source files · {busy ? 'Working…' : 'Source discovery does not execute Python'}</span><button onClick={() => download(new Blob([JSON.stringify({ bundle, yaml, stage }, null, 2)], { type: 'application/json' }), 'builder-workspace.json')}>Save workspace</button>{registryVisible ? <button disabled={!bundle.registry} onClick={() => download(new Blob([JSON.stringify(bundle.registry, null, 2)], { type: 'application/json' }), 'builder.kedro.json')}>Export registry snapshot</button> : <><button disabled={!files} onClick={() => download(new Blob([yaml], { type: 'application/yaml' }), 'builder.yml')}>Save mapping</button><button disabled={!files || busy} onClick={() => void attempt(async () => { const zip = new JSZip(); Object.entries(files!).forEach(([name, content]) => zip.file(name, content)); download(await zip.generateAsync({ type: 'blob' }), `${checked.manifest!.project.package_name}.zip`); })}>Export Kedro project</button></>}</footer>
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }

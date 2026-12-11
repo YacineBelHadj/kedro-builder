@@ -82,6 +82,7 @@ export type DataLayer =
   | '08_reporting';
 
 export interface KedroProject {
+  registry?: unknown;
   id: string;
   name: string;
   description: string;

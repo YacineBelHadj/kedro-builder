@@ -1,11 +1,16 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAppSelector, useAppDispatch } from '../../store/hooks';
 import { openProjectSetup } from '../../features/ui/uiSlice';
-import { openTutorial } from '../../features/onboarding/onboardingSlice';
+import { openTutorial, completeTutorial, skipWalkthrough } from '../../features/onboarding/onboardingSlice';
 import { SettingsModal } from '../Settings';
 import { OpenProjectDialog } from '../OpenProject/OpenProjectDialog';
 import { Code, Download, Edit2, Settings } from 'lucide-react';
 import { ProjectWorkbench } from '../../workbench/ProjectWorkbench';
+import { createCanvas, projectSchema } from '../../infrastructure/openProject/model';
+import { openCanvas } from '../../store';
+import * as Dialog from '@radix-ui/react-dialog';
+import { RegistryPreview } from '../../workbench/RegistryPreview';
+import { useRegistryRun } from '../../workbench/useRegistryRun';
 
 interface AppHeaderProps {
   hasPipelineContent: boolean;
@@ -23,6 +28,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ hasPipelineContent, onView
   const showExportWizard = useAppSelector((state) => state.ui.showExportWizard);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isWorkbenchOpen, setIsWorkbenchOpen] = useState(false);
+  const [isRegistryRunOpen, setIsRegistryRunOpen] = useState(false);
+  const registeredProject = useMemo(() => projectSchema.safeParse(currentProject?.registry), [currentProject?.registry]);
+  const registryRunner = useRegistryRun();
 
   const handleOpenTutorial = () => {
     dispatch(openTutorial());
@@ -71,6 +79,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ hasPipelineContent, onView
         <div className="app__header-actions">
           <OpenProjectDialog hasContent={hasPipelineContent} />
           <button className="app__header-button" onClick={() => setIsWorkbenchOpen(true)}>Import Python project</button>
+          {registeredProject.success && <button className="app__header-button" onClick={() => setIsRegistryRunOpen(true)}>Run in Prefect</button>}
           <button className="app__header-button" onClick={handleOpenTutorial} title="Tutorial">
             Tutorial
           </button>
@@ -108,7 +117,15 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ hasPipelineContent, onView
 
       {/* Settings Modal */}
       <SettingsModal isOpen={isSettingsOpen} onClose={handleCloseSettings} />
-      <ProjectWorkbench open={isWorkbenchOpen} onClose={() => setIsWorkbenchOpen(false)} />
+      <ProjectWorkbench open={isWorkbenchOpen} onClose={() => setIsWorkbenchOpen(false)} onOpenRegistry={(project, pipeline) => {
+        dispatch(completeTutorial()); dispatch(skipWalkthrough()); dispatch(openCanvas(createCanvas(project, pipeline))); setIsWorkbenchOpen(false);
+      }} />
+      {registeredProject.success && <Dialog.Root open={isRegistryRunOpen} onOpenChange={setIsRegistryRunOpen}>
+        <Dialog.Portal><Dialog.Overlay className="workbench-overlay"/><Dialog.Content className="workbench" data-heap-redact-text>
+          <header className="workbench__header"><div><Dialog.Title>Registered pipelines in Prefect</Dialog.Title><Dialog.Description>Select a pipeline and connect its local project environment.</Dialog.Description></div><Dialog.Close aria-label="Close Prefect controls">×</Dialog.Close></header>
+          <RegistryPreview project={registeredProject.data} initialPipeline={currentProject?.pipelineName} runner={registryRunner}/>
+        </Dialog.Content></Dialog.Portal>
+      </Dialog.Root>}
     </header>
   );
 };

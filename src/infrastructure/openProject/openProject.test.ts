@@ -74,4 +74,27 @@ describe('open project', () => {
     expect(await tree.read('x.py')).toBe('body');
     expect(fetcher).toHaveBeenCalledTimes(3);
   });
+
+  it('resolves registry choices before pipeline folders and preserves composition metadata', async () => {
+    const node = { name: 'model.training.fit', inputs: ['prepared'], outputs: ['model.training.model'], tags: ['training'], namespace: 'model.training', functionRef: 'demo.nodes:train' };
+    const snapshot = { format: 'kedro-builder/v1', name: 'Wind study', packageName: 'demo', resolution: 'source', catalog: {},
+      pipelines: [{ name: '__default__', nodes: [node] }, { name: 'training', nodes: [node] }, { name: 'all', nodes: [node] }] };
+    const fetcher = vi.fn().mockResolvedValue(Response.json(snapshot));
+    vi.stubGlobal('fetch', fetcher);
+    const index = await openTree(asTree({ ...files, 'src/demo/pipeline_registry.py': 'def register_pipelines(): pass' }));
+    expect(index.description).toBe('Registered pipelines');
+    expect(index.choices).toEqual(['__default__', 'training', 'all']);
+    expect(fetcher.mock.calls[0][0]).toBe('/api/registry');
+    const request = JSON.parse(fetcher.mock.calls[0][1].body);
+    expect(request.files).toHaveProperty('src/demo/pipeline_registry.py');
+    expect(request.files).not.toHaveProperty('conf/base/catalog.yml');
+    const { project, pipeline } = await index.load('training');
+    expect(createCanvas(project, pipeline).nodes[0]).toMatchObject(node);
+    expect(project.catalog.raw.type).toBe('pandas.CSVDataset');
+  });
+
+  it('does not silently replace an unresolved registry with two pipeline modules', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ error: 'Factory requires a runtime snapshot' }, { status: 400 })));
+    await expect(openTree(asTree({ ...files, 'src/demo/pipeline_registry.py': 'dynamic()' }))).rejects.toThrow('runtime snapshot');
+  });
 });

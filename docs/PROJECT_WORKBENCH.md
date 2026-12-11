@@ -16,7 +16,10 @@ npm run dev
 In another terminal, from the repository root:
 
 ```sh
-python3 -m companion.server
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r companion/requirements.txt
+python -m companion.server
 ```
 
 Open http://127.0.0.1:5173 and select **Import Python project**. Alternatively,
@@ -29,6 +32,20 @@ executing modules. Prepare/run/serve explicitly execute submitted code. Virtual
 environments isolate dependencies, not hostile code; use projects you trust.
 
 ## Import and configure
+
+For an existing Kedro project, importing the folder detects `pipeline_registry.py`
+and opens **Registered pipelines**. The selector includes composed workflows and
+aliases, with `__default__` selected initially. The graph preserves namespaced
+datasets, node tags, parameter remapping, and bound partial arguments. Choose
+**Open selected pipeline in canvas** for the native editor or **Build new workflows**
+for the separate function-mapping path described below.
+
+Registry source inspection uses a bounded AST interpreter and Kedro's own graph
+operations; project modules and node bodies are not imported/executed. Supported
+constructs include local factories, loops/conditionals, comprehensions, `+`, `sum`,
+`find_pipelines()`, selections, namespaces, and parameter mappings. Unsupported
+dynamic Python requires a runtime snapshot from `tools/inspect_project.py`. It
+does not silently replace a failed registry with incomplete module graphs.
 
 1. Select the repository folder. Use source root `src` for src-layout packages,
    an empty root for a flat project, or another relative source directory.
@@ -110,6 +127,25 @@ exactly as mapped, allowing intentional persistence across separate runs.
 
 ## Execute and serve
 
+For **existing registered pipelines**, the registry preview includes **Run … in
+Prefect** and **Serve … in Prefect**. After opening a pipeline in the native canvas,
+the header's **Run in Prefect** button opens the same controls. Provide the absolute
+local project folder and, if necessary, the Python interpreter in that project's
+environment. The browser's folder picker cannot reveal its absolute path, so this
+field is required. The environment must contain the project's dependencies,
+Kedro 1.9, and Prefect 3.
+
+The runner boots the original project and calls its selected registered pipeline
+through `KedroSession`, preserving hooks/catalog/configuration. It uses current local
+source; browser canvas edits are not applied. Each Kedro node becomes a named/tagged
+Prefect task. Serving registers a deployment with a pipeline selector, runtime
+parameters, and Kedro environment. It requires a persistent Prefect API URL, set in
+the controls or the companion's environment/profile. Logs and Stop remain available
+when the dialog is closed and reopened during the same page session; a full page
+reload loses the UI job handle. Only one registered job runs per local project.
+
+The following preparation workflow is for **newly generated function mappings**:
+
 **Prepare environment** submits an immutable copy under `.builder-projects/<id>`,
 creates a virtual environment, and installs the generated package with dependencies.
 The UI polls job status and displays bounded logs. Editing source or mapping requires
@@ -176,17 +212,17 @@ Kedro pipelines and registry snapshots. Its `tools/inspect_project.py` helper ca
 inspect a trusted project's registered dynamic pipelines in that project's own
 environment. See the main README for that workflow.
 
-The new **Import Python project** execution path is separate: it accepts explicit
-function mappings and does not automatically migrate existing hooks/catalog
-factories or turn a native-canvas snapshot, script, or notebook into a runnable
-project. Supply a mapping and explicit wrappers for those cases. Non-Python programs
-can be called through Python wrappers; native multi-language discovery is not included.
+The function-mapping generation path does not automatically migrate existing
+hooks/catalog factories or turn a native-canvas snapshot, script, or notebook into
+a new runnable project. Existing Kedro projects instead run through the local-project
+runner, preserving their original runtime. Non-Python programs can be called through
+Python wrappers; native multi-language discovery is not included.
 
 ```sh
 npm run build
 npm run lint
 npx vitest run --maxWorkers=2
-python3 -m unittest companion.test_companion -v
+python -m unittest discover -s companion -p 'test_*.py' -v
 ```
 
 For the real runtime test, prepare a separate environment with `kedro~=1.9.0`,
@@ -200,3 +236,7 @@ KEDRO_TEST_PYTHON=/absolute/path/to/environment/bin/python \
 Without the variable, that optional test is reported as skipped. Other tests still
 run. Integration uses a temporary project, local Prefect test server, and temporary
 MLflow SQLite database.
+
+With the same Kedro/Prefect test environment, run `python scripts/check_registry_runner.py`
+to verify existing-project execution, composed graph tasks, original hooks/config,
+deployment parameters, and failure propagation against a temporary project/server.

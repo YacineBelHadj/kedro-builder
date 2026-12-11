@@ -1,0 +1,2 @@
+# Required only for resolving existing Kedro registries.
+kedro~=1.9.0
